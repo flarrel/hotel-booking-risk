@@ -51,6 +51,7 @@ def load(path, database, sample=False):
     with sqlite3.connect(database) as connection:
         connection.executescript("""
             BEGIN;
+            DROP TABLE IF EXISTS evaluation;
             DROP TABLE IF EXISTS predictions;
             DROP TABLE IF EXISTS bookings;
             DROP TABLE IF EXISTS source;

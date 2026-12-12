@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hotel Booking Risk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+<header>
+  <h1>Hotel Booking Risk</h1>
+  <p>Cancellation patterns and review workloads for hotel reservations.</p>
+  {% if mode == "sample" %}<p class="sample">Sample mode · simulated bookings</p>{% endif %}
+</header>
+<main>
+  <form>
+    <label>Hotel<select name="hotel">
+      <option value="">All hotels</option>
+      {% for name in hotels %}<option {% if name == hotel %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <label>Arrival from<input type="date" name="start" value="{{ start }}"></label>
+    <label>Arrival through<input type="date" name="end" value="{{ end }}"></label>
+    <label>Review method<select name="method">
+      {% for key, name in methods.items() %}<option value="{{ key }}" {% if key == method %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <button>Apply filters</button>
+  </form>
+  <section class="cards" aria-label="Filtered totals">
+    <div><span>Bookings</span><strong>{{ '{:,}'.format(bookings) }}</strong></div>
+    <div><span>Cancellations</span><strong>{{ '{:,}'.format(cancellations) }}</strong></div>
+    <div><span>Cancellation rate</span><strong>{{ '%.1f%%'|format(100*cancellations/bookings) if bookings else '—' }}</strong></div>
+  </section>
+  <div class="grid">
+    <section>
+      <h2>Cancellations by arrival month</h2>
+      {% if trend %}
+      <img src="data:image/png;base64,{{ trend }}" alt="Observed and rolling cancellation rates by arrival month">
+      <details><summary>Monthly counts</summary>
+        <table><thead><tr><th>Month</th><th>Bookings</th><th>Cancellations</th></tr></thead><tbody>
+          {% for month, count, cancelled, rolling in rows %}<tr><th>{{ month }}</th><td>{{ count }}</td><td>{{ cancelled }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+      {% else %}<p>No bookings match these filters.</p>{% endif %}
+    </section>
+    <section>
+      <h2>Cancellation rate by channel</h2>
+      {% if channels %}
+      <table><thead><tr><th>Channel</th><th>Bookings</th><th>Rate</th></tr></thead><tbody>
+        {% for channel, count, cancelled in channels %}
+        <tr><th>{{ channel }}</th><td>{{ '{:,}'.format(count) }}</td><td>{{ '%.1f%%'|format(100*cancelled/count) }}</td></tr>
+        {% endfor %}
+      </tbody></table>
+      {% else %}<p>No channels match these filters.</p>{% endif %}
+    </section>
+  </div>
+  <section>
+    <h2>Historical review comparison</h2>
+    {% if evaluation %}
+      <p>All {{ '{:,}'.format(evaluation.test) }} held-out bookings from {{ evaluation.cutoff }} onward. Each method reviews the top 10% of bookings per day, rounded up.</p>
+      <div class="scroll"><table><thead><tr><th>Method</th><th>Reviewed</th><th>Cancellations found</th><th>Precision</th><th>Recall</th><th>Avg. precision</th><th>Brier score</th></tr></thead><tbody>
+        {% for key, name in methods.items() %}{% set m = evaluation.methods[key] %}
+        <tr><th>{{ name }}</th><td>{{ m.reviewed }}</td><td>{{ m.caught }}</td><td>{{ '%.1f%%'|format(100*m.precision) }}</td><td>{{ '%.1f%%'|format(100*m.recall) }}</td><td>{{ '%.3f'|format(m.average_precision) }}</td><td>{{ '%.3f'|format(m.brier) }}</td></tr>
+        {% endfor %}
+      </tbody></table></div>
+      {% if risk %}
+        <h3>Weekly risk · {{ methods[method] }}</h3>
+        <p>{{ '{:,}'.format(risk|sum(attribute=4)) }} bookings flagged by the selected method within the current hotel and arrival filters.</p>
+        <img src="data:image/png;base64,{{ risk_chart }}" alt="Average predicted and observed cancellation rates by arrival week">
+        <details><summary>Weekly review counts</summary>
+          <table><thead><tr><th>Week</th><th>Bookings</th><th>Flagged</th><th>Cancellations found</th></tr></thead><tbody>
+          {% for week, count, predicted, observed, flagged, found in risk %}
+            <tr><th>{{ week }}</th><td>{{ count }}</td><td>{{ flagged }}</td><td>{{ found }}</td></tr>
+          {% endfor %}
+          </tbody></table>
+        </details>
+      {% else %}<p>No held-out bookings match these filters.</p>{% endif %}
+    {% else %}<p>Run train.py to calculate the review comparison.</p>{% endif %}
+  </section>
+</main>
+</body>
+</html>
