@@ -1,6 +1,6 @@
 # Hotel Booking Risk
 
-A local dashboard for hotel reservations teams to review cancellation trends and compare ways to prioritize booking checks. It uses historical records from a city hotel and a resort hotel.
+Hotel Booking Risk is a local dashboard for hotel reservations teams. It shows when cancellation rates rise, which booking channels account for cancellations, and how many cancellations each review method finds within a fixed daily review limit.
 
 ## Run locally
 
@@ -19,9 +19,9 @@ echo '7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06  data/hot
 .venv/bin/python app.py
 ```
 
-Open http://127.0.0.1:5000. Use the hotel and arrival-date filters for the charts. The main review comparison covers the entire holdout. The weekly risk chart and counts follow the filters. Running the import again replaces the records and clears old predictions.
+Open http://127.0.0.1:5000. Choose a hotel and arrival dates to see booking counts, monthly cancellation trends, and rates by channel. Select a review method to see weekly predicted risk, observed cancellations, and how many bookings it flagged in that date range. The comparison table shows all three methods across the full evaluation period. Running the import again replaces the records and clears old predictions.
 
-For a quick run without downloading the source CSV, use the generated sample after installing dependencies:
+To open the dashboard with generated sample data, install the dependencies and run the following commands:
 
 ```sh
 .venv/bin/python bookings.py --sample --db output/sample.sqlite
