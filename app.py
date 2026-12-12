@@ -66,6 +66,7 @@ def create_app(database=DB):
             abort(400, description="Choose a valid method and date range.")
 
         with closing(sqlite3.connect(database)) as connection:
+            connection.execute("BEGIN")
             hotels = [row[0] for row in connection.execute(
                 "SELECT DISTINCT hotel FROM bookings ORDER BY hotel"
             )]

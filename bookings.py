@@ -4,6 +4,7 @@ import calendar
 import csv
 import random
 import sqlite3
+from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -48,7 +49,7 @@ def sample_bookings():
 
 def load(path, database, sample=False):
     database.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
         connection.executescript("""
             BEGIN;
             DROP TABLE IF EXISTS evaluation;

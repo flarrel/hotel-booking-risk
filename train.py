@@ -4,6 +4,7 @@ import json
 import math
 import sqlite3
 from collections import Counter
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 from time import perf_counter
@@ -103,7 +104,8 @@ def channel_differences(connection):
 def train(database):
     if not database.is_file():
         raise SystemExit("Load bookings before running the replay.")
-    with sqlite3.connect(database) as connection:
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("BEGIN IMMEDIATE")
         connection.row_factory = sqlite3.Row
         training = connection.execute("""
             SELECT * FROM bookings WHERE booked < ? AND finalized < ? ORDER BY id
@@ -148,16 +150,15 @@ def train(database):
                 prediction_rows.extend((row["id"], name, float(scores[i]), int(i in reviewed))
                                        for i, row in enumerate(testing))
 
-        connection.executescript("""
-            BEGIN;
-            DROP TABLE IF EXISTS evaluation;
-            DROP TABLE IF EXISTS predictions;
+        connection.execute("DROP TABLE IF EXISTS evaluation")
+        connection.execute("DROP TABLE IF EXISTS predictions")
+        connection.execute("""
             CREATE TABLE predictions (
                 booking_id INTEGER REFERENCES bookings(id), method TEXT, risk REAL,
                 reviewed INTEGER, PRIMARY KEY (method, booking_id)
-            );
-            CREATE TABLE evaluation (result TEXT NOT NULL);
+            )
         """)
+        connection.execute("CREATE TABLE evaluation (result TEXT NOT NULL)")
         connection.executemany("INSERT INTO predictions VALUES (?, ?, ?, ?)", prediction_rows)
         connection.execute("INSERT INTO evaluation VALUES (?)", (json.dumps(results),))
     return results
